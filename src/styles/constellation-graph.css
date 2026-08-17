@@ -1,0 +1,291 @@
+.constellation-graph {
+  background: transparent;
+  height: 100%;
+  min-height: 0;
+  position: relative;
+  width: 100%;
+}
+
+.constellation-graph__flow {
+  background: transparent;
+  height: 100%;
+  width: 100%;
+}
+
+.constellation-graph__flow .react-flow__background {
+  background: transparent;
+}
+
+.constellation-graph__flow .react-flow__edges,
+.constellation-graph__flow .react-flow__edges > svg {
+  height: 100%;
+  inset: 0;
+  width: 100%;
+}
+
+.constellation-graph__flow .react-flow__renderer,
+.constellation-graph__flow .react-flow__pane {
+  overflow: hidden;
+}
+
+.constellation-graph__flow .react-flow__pane {
+  cursor: grab;
+}
+
+.constellation-graph__flow .react-flow__pane:active {
+  cursor: grabbing;
+}
+
+.constellation-graph__flow .react-flow__edge {
+  cursor: pointer;
+}
+
+.constellation-graph__flow .react-flow__attribution,
+.constellation-graph__flow .react-flow__edgelabel-renderer {
+  display: none;
+}
+
+.constellation-graph__flow .react-flow__controls {
+  background: rgba(5, 8, 22, .84);
+  border: 1px solid rgba(154, 203, 255, .34);
+  box-shadow: none;
+}
+
+.constellation-graph__flow .react-flow__controls-button {
+  background: transparent;
+  border-bottom: 1px solid rgba(154, 203, 255, .2);
+  color: var(--orion-signal-pale);
+}
+
+.constellation-graph__flow .react-flow__controls-button:hover {
+  background: rgba(77, 157, 255, .18);
+}
+
+.constellation-graph__glyph {
+  align-items: center;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  contain: layout paint;
+  cursor: grab;
+  display: grid;
+  height: 1.95rem;
+  justify-content: center;
+  padding: 0;
+  position: relative;
+  width: 1.95rem;
+}
+
+.constellation-graph__glyph:active {
+  cursor: grabbing;
+}
+
+.constellation-graph__glyph:focus-visible {
+  outline: 2px solid var(--orion-white);
+  outline-offset: 4px;
+}
+
+.constellation-graph__glyph::before {
+  border: 0 solid rgba(154, 203, 255, .22);
+  border-radius: 50%;
+  content: "";
+  inset: .05rem;
+  position: absolute;
+  transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease;
+}
+
+.constellation-graph__glyph--dimmed.constellation-graph__glyph--linked {
+  opacity: .72;
+}
+
+.constellation-graph__glyph--dimmed {
+  opacity: .14;
+}
+
+.constellation-graph__glyph--related::before {
+  border-color: rgba(154, 203, 255, .7);
+  border-width: 1px;
+  box-shadow: 0 0 .8rem rgba(77, 157, 255, .34);
+  transform: scale(1.18);
+}
+
+.constellation-graph__glyph--selected::before {
+  border-color: var(--orion-signal-pale);
+  border-width: 1px;
+  box-shadow: 0 0 1.1rem rgba(154, 203, 255, .78);
+  transform: scale(1.3);
+}
+
+.constellation-graph__visual {
+  display: block;
+  height: .76rem;
+  position: relative;
+  width: .76rem;
+}
+
+.constellation-graph__visual--star {
+  background: rgba(218, 239, 255, .92);
+  border: 1px solid rgba(87, 163, 255, .95);
+  box-shadow: 0 0 .45rem rgba(154, 203, 255, .38);
+  clip-path: polygon(50% 0, 61% 36%, 100% 36%, 69% 58%, 81% 100%, 50% 74%, 19% 100%, 31% 58%, 0 36%, 39% 36%);
+}
+
+.constellation-graph__visual--planet {
+  background: rgba(50, 111, 190, .95);
+  border: 1px solid rgba(207, 233, 255, .9);
+  border-radius: 50%;
+}
+
+.constellation-graph__visual--planet::before {
+  border: 1px solid rgba(177, 218, 255, .85);
+  border-radius: 50%;
+  content: "";
+  height: .34rem;
+  left: -.32rem;
+  position: absolute;
+  top: .16rem;
+  transform: rotate(-18deg);
+  width: 1.38rem;
+}
+
+.constellation-graph__visual--nebula {
+  background: rgba(255, 226, 161, .7);
+  border: 1px solid rgba(255, 208, 122, .8);
+  border-radius: 50%;
+  box-shadow: .22rem .08rem 0 rgba(255, 208, 122, .18), -.2rem .16rem .75rem rgba(255, 208, 122, .42);
+}
+
+.constellation-graph__visual--comet {
+  background: rgba(255, 208, 122, .94);
+  border: 1px solid rgba(255, 239, 193, .95);
+  border-radius: 50%;
+  box-shadow: -.68rem .16rem 0 -.4rem rgba(205, 234, 255, .82), -.36rem .2rem 0 -.3rem rgba(205, 234, 255, .4);
+}
+
+.constellation-graph__glyph--evidence .constellation-graph__visual {
+  height: .54rem;
+  opacity: .76;
+  width: .54rem;
+}
+
+.constellation-graph__glyph--quest .constellation-graph__visual {
+  height: .68rem;
+  width: .68rem;
+}
+
+.constellation-graph__glyph--mission .constellation-graph__visual,
+.constellation-graph__glyph--attempt .constellation-graph__visual {
+  height: .92rem;
+  width: .92rem;
+}
+
+.constellation-graph__glyph--mission::before,
+.constellation-graph__glyph--attempt::before,
+.constellation-graph__glyph--gap::before,
+.constellation-graph__glyph--intervention::before {
+  border-color: rgba(218, 239, 255, .5);
+  border-width: 1px;
+  box-shadow: 0 0 .8rem rgba(154, 203, 255, .28);
+}
+
+.constellation-graph__glyph--attempt .constellation-graph__visual--star {
+  background: #fff5d2;
+  box-shadow: 0 0 .75rem rgba(255, 208, 122, .78);
+}
+
+.constellation-graph__glyph--repaired .constellation-graph__visual--star {
+  background: rgba(159, 222, 183, .96);
+  border-color: #d6ffe4;
+}
+
+.constellation-graph__glyph--forgotten {
+  filter: grayscale(.65);
+}
+
+.constellation-graph__handle {
+  background: transparent;
+  border: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.constellation-graph__edge {
+  fill: none;
+  opacity: .34;
+  pointer-events: stroke;
+  stroke: rgba(154, 203, 255, .38);
+  stroke-linecap: round;
+  stroke-width: 1;
+  transition: opacity .18s ease, stroke .18s ease, stroke-width .18s ease;
+  vector-effect: non-scaling-stroke;
+}
+
+.constellation-graph__edge--related {
+  opacity: .88;
+  stroke: rgba(154, 203, 255, .88);
+  stroke-width: 1.65;
+}
+
+.constellation-graph__edge--semantic {
+  opacity: .72;
+  stroke: rgba(161, 211, 255, .65);
+  stroke-width: 1.2;
+}
+
+.constellation-graph__edge--teach-back {
+  opacity: .96;
+  stroke: rgba(255, 208, 122, .98);
+  stroke-dasharray: 5 5;
+  stroke-width: 1.8;
+}
+
+.constellation-graph__edge--selected {
+  stroke: var(--orion-signal-pale);
+  stroke-width: 2.4;
+}
+
+.constellation-graph__particle {
+  fill: #fff5d2;
+  filter: drop-shadow(0 0 .25rem rgba(255, 245, 210, .95));
+}
+
+.constellation-graph__rings {
+  height: 1000px;
+  left: 0;
+  overflow: visible;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 1600px;
+}
+
+.constellation-graph__ring-lines {
+  opacity: .42;
+  stroke: rgba(117, 178, 244, .25);
+  stroke-dasharray: 3 12;
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+}
+
+.constellation-graph__ring-lines circle {
+  stroke-dasharray: 1 9;
+}
+
+.constellation-graph__ring-lines line {
+  opacity: .45;
+  stroke-dasharray: 1 15;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .constellation-graph__flow *,
+  .constellation-graph__flow *::before,
+  .constellation-graph__flow *::after {
+    animation-duration: .001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .001ms !important;
+  }
+
+  .constellation-graph__particle {
+    display: none;
+  }
+}

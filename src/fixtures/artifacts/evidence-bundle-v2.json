@@ -1,0 +1,9 @@
+{
+  "artifactId": "artifact-passport-v2",
+  "sourceEventIds": ["attempt-001"],
+  "conceptId": "correlation_vs_causation",
+  "gapType": "missing_third_variable",
+  "interventionId": "intervention-001",
+  "storage": "local-mock-fixture",
+  "replacement": "S3 versioned evidence bundle"
+}

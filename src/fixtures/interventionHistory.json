@@ -1,0 +1,4 @@
+[
+  { "interventionId": "intervention-001", "gapId": "gap-missing-third-variable", "type": "counterexample_and_peer_question", "title": "Counterexample card + skeptical peer", "prompt": "Classify three pairs of events, then name the outside factor that could affect both.", "peerQuestion": "What else could explain both events?", "version": "intervention-v1", "outcome": "helpful" },
+  { "interventionId": "intervention-002", "gapId": "gap-missing-third-variable", "type": "reduced_scaffold", "title": "Transfer with lighter scaffolding", "prompt": "Choose the most useful comparison before you explain the causal claim.", "peerQuestion": "What evidence would change your mind?", "version": "intervention-v2", "outcome": "needs_more_practice" }
+]

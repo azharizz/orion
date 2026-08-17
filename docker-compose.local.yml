@@ -1,0 +1,11 @@
+services:
+  localstack:
+    image: localstack/localstack:4
+    ports:
+      - "4566:4566"
+    environment:
+      SERVICES: s3
+      AWS_DEFAULT_REGION: ${S3_REGION:-ap-southeast-1}
+      DEBUG: ${LOCALSTACK_DEBUG:-0}
+    volumes:
+      - "${LOCALSTACK_VOLUME_DIR:-./.orion/localstack}:/var/lib/localstack"

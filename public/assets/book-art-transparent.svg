@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 440 320" role="img" aria-labelledby="title desc">
+  <title id="title">Orion open book</title>
+  <desc id="desc">A blue open book with pages, stars, and a constellation glow.</desc>
+  <ellipse cx="220" cy="236" rx="142" ry="22" fill="none" opacity=".72" stroke="#4d9dff" stroke-width="9"/>
+  <path d="M220 98C181 75 127 74 71 103l12 128c51-24 93-25 137-3V98Z" fill="#c8e3ff" stroke="#f3f7ff" stroke-linejoin="round" stroke-width="2"/>
+  <path d="M220 98c39-23 93-24 149 5l-12 128c-51-24-93-25-137-3V98Z" fill="#8db8e8" stroke="#f3f7ff" stroke-linejoin="round" stroke-width="2"/>
+  <path d="M220 98C181 75 127 74 71 103l12 128c51-24 93-25 137-3" fill="none" stroke="#4d9dff" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
+  <path d="M220 98c39-23 93-24 149 5l-12 128c-51-24-93-25-137-3" fill="none" stroke="#4d9dff" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
+  <path d="M220 98v130" fill="none" stroke="#050816" stroke-opacity=".48" stroke-width="3"/>
+  <path d="M102 119c34-13 70-11 103 4M104 141c33-12 67-11 101 3M106 163c31-11 65-10 99 3M108 185c30-10 63-9 97 4M338 119c-34-13-70-11-103 4M336 141c-33-12-67-11-101 3M334 163c-31-11-65-10-99 3M332 185c-30-10-63-9-97 4" fill="none" stroke="#4d9dff" stroke-linecap="round" stroke-width="3"/>
+  <path d="M119 64v24M107 76h24M300 43v30M285 58h30M356 101v18M347 110h18" fill="none" stroke="#f3f7ff" stroke-linecap="round" stroke-width="3"/>
+  <circle cx="250" cy="54" r="4" fill="#f3f7ff"/>
+</svg>

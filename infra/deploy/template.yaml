@@ -1,0 +1,966 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Orion production boundary: a private CloudFront/S3 frontend, a plain
+  CloudFormation HTTP API backed by FastAPI Lambda, and a private versioned
+  artifact bucket. Provider secrets are supplied by Secrets Manager.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: Orion
+    Description: Short product name used for generated resource labels.
+    AllowedPattern: '^[A-Za-z][A-Za-z0-9-]{0,19}$'
+    MaxLength: 20
+
+  EnvironmentName:
+    Type: String
+    Default: production
+    Description: Deployment environment label.
+    AllowedPattern: '^[a-z][a-z0-9-]{0,15}$'
+    MaxLength: 16
+
+  FrontendBucketName:
+    Type: String
+    Default: ''
+    Description: Optional globally unique S3 name. Leave empty for a generated name.
+    AllowedPattern: '^$|[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+
+  ArtifactBucketName:
+    Type: String
+    Default: ''
+    Description: Optional globally unique S3 name. Leave empty for a generated name.
+    AllowedPattern: '^$|[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+
+  LambdaCodeBucket:
+    Type: String
+    Description: Existing private deployment-assets bucket created by bootstrap.yaml.
+    AllowedPattern: '^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+
+  LambdaCodeKey:
+    Type: String
+    Description: Versioned object key containing the Lambda deployment zip.
+    MinLength: 1
+
+  LambdaCodeVersion:
+    Type: String
+    Description: S3 VersionId for LambdaCodeKey.
+    MinLength: 1
+
+  ProviderSecretArn:
+    Type: String
+    Description: Same-account Secrets Manager ARN containing server-only Orion provider values.
+    AllowedPattern: '^arn:[A-Za-z0-9-]+:secretsmanager:[A-Za-z0-9-]+:[0-9]{12}:secret:.+$'
+
+  SecretsKmsKeyArn:
+    Type: String
+    Default: ''
+    Description: Optional customer-managed KMS key ARN used to encrypt ProviderSecretArn.
+    AllowedPattern: '^$|^arn:[A-Za-z0-9-]+:kms:[A-Za-z0-9-]+:[0-9]{12}:key/[A-Fa-f0-9-]+$'
+
+  CorsAllowedOrigins:
+    Type: String
+    Description: Comma-separated browser origins allowed by the HTTP API; do not use a wildcard in production.
+    AllowedPattern: '^[^, ]+(,[^, ]+)*$'
+
+  CloudFrontAliases:
+    Type: String
+    Default: ''
+    Description: Optional comma-separated custom HTTPS hostnames for CloudFront.
+    AllowedPattern: '^$|[A-Za-z0-9.-]+(,[A-Za-z0-9.-]+)*$'
+
+  AcmCertificateArn:
+    Type: String
+    Default: ''
+    Description: ACM certificate ARN in us-east-1, required when CloudFrontAliases is set.
+    AllowedPattern: '^$|^arn:[A-Za-z0-9-]+:acm:us-east-1:[0-9]{12}:certificate/[A-Fa-f0-9-]+$'
+
+  CockroachMcpUrl:
+    Type: String
+    Default: ''
+    Description: Cockroach Managed MCP read-only endpoint.
+
+  CockroachMcpClusterId:
+    Type: String
+    Default: ''
+    Description: Cockroach Cloud cluster identifier used by Managed MCP.
+
+  CockroachMcpDatabase:
+    Type: String
+    Default: orion
+    AllowedPattern: '^[a-zA-Z_][a-zA-Z0-9_]{0,62}$'
+
+  DatabaseSchema:
+    Type: String
+    Default: orion
+    AllowedPattern: '^[a-zA-Z_][a-zA-Z0-9_]{0,62}$'
+
+  BedrockRegion:
+    Type: String
+    Default: us-east-1
+    Description: Future-only AWS region used by Mantle Luna and classic Bedrock Runtime embeddings.
+    AllowedValues:
+      - us-east-1
+      - us-east-2
+      - us-west-2
+
+  InferenceProvider:
+    Type: String
+    Default: openrouter
+    Description: >-
+      Explicit active inference path. OpenRouter is the only production
+      deployment provider; legacy Bedrock branches are retained in source for
+      reference but are not deployable through this template.
+    AllowedValues:
+      - openrouter
+
+  BedrockModelId:
+    Type: String
+    Default: openai.gpt-5.6-luna
+    Description: Mantle model identifier. It is not used as a classic InvokeModel ARN.
+    AllowedPattern: '^[A-Za-z0-9._:-]+$'
+
+  BedrockEmbeddingModelId:
+    Type: String
+    Default: amazon.titan-embed-text-v2:0
+    Description: Classic Bedrock Runtime embedding model identifier.
+    AllowedPattern: '^[A-Za-z0-9._:-]+$'
+
+  BedrockEmbeddingDimensions:
+    Type: String
+    Default: '1024'
+    AllowedPattern: '^[0-9]+$'
+    AllowedValues:
+      - '1024'
+
+  ModelBaseUrl:
+    Type: String
+    Default: ''
+    Description: Optional override; defaults to the region-specific Bedrock Mantle base URL.
+
+  EmbeddingBaseUrl:
+    Type: String
+    Default: ''
+    Description: Optional override for the future-only classic Bedrock Runtime embedding endpoint.
+
+  OpenRouterModelBaseUrl:
+    Type: String
+    Default: https://openrouter.ai/api/v1
+    Description: OpenRouter-compatible chat endpoint base URL. This value is not a secret.
+    AllowedPattern: '^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~:/?#\[\]@!$&''()*+,;=-]*)?$'
+
+  OpenRouterModelName:
+    Type: String
+    Default: deepseek/deepseek-v4-flash-0731
+    Description: OpenRouter primary chat model identifier used for bounded JSON proposals.
+    AllowedPattern: '^[A-Za-z0-9._:-]+/[A-Za-z0-9._:-]+$'
+
+  OpenRouterFallbackModel:
+    Type: String
+    Default: qwen/qwen3.7-flash
+    Description: OpenRouter-only chat fallback used when the primary request is transiently unavailable.
+    AllowedPattern: '^[A-Za-z0-9._:-]+/[A-Za-z0-9._:-]+$'
+
+  OpenRouterEmbeddingBaseUrl:
+    Type: String
+    Default: https://openrouter.ai/api/v1
+    Description: OpenRouter-compatible embeddings endpoint base URL. This value is not a secret.
+    AllowedPattern: '^https://[A-Za-z0-9.-]+(/[A-Za-z0-9._~:/?#\[\]@!$&''()*+,;=-]*)?$'
+
+  OpenRouterEmbeddingModel:
+    Type: String
+    Default: openai/text-embedding-3-small
+    Description: OpenRouter embedding model identifier. Its output must remain 1024 dimensions.
+    AllowedPattern: '^[A-Za-z0-9._:-]+/[A-Za-z0-9._:-]+$'
+
+  OpenRouterEmbeddingDimensions:
+    Type: String
+    Default: '1024'
+    Description: Embedding dimensions required by CockroachDB VECTOR(1024).
+    AllowedPattern: '^[0-9]+$'
+    AllowedValues:
+      - '1024'
+
+  ProviderTimeoutSeconds:
+    Type: Number
+    Default: 30
+    MinValue: 1
+    MaxValue: 60
+    Description: Primary OpenRouter HTTP timeout for asynchronous worker calls.
+
+  FallbackTimeoutSeconds:
+    Type: Number
+    Default: 20
+    MinValue: 1
+    MaxValue: 60
+    Description: One bounded Qwen fallback HTTP timeout after a transient primary failure.
+
+  McpTimeoutSeconds:
+    Type: Number
+    Default: 8
+    MinValue: 1
+    MaxValue: 15
+    Description: Managed MCP timeout; leaves aggregate headroom for provider calls and persistence.
+
+  EvaluationJobTimeoutSeconds:
+    Type: Number
+    Default: 60
+    MinValue: 5
+    MaxValue: 60
+    Description: Async worker lease before a stale evaluation becomes a retryable error.
+
+  LambdaMemorySize:
+    Type: Number
+    Default: 1024
+    MinValue: 512
+    MaxValue: 10240
+
+  LambdaTimeoutSeconds:
+    Type: Number
+    Default: 60
+    MinValue: 1
+    MaxValue: 900
+
+  LambdaArchitecture:
+    Type: String
+    Default: arm64
+    AllowedValues:
+      - x86_64
+      - arm64
+
+  LogRetentionInDays:
+    Type: Number
+    Default: 30
+    AllowedValues:
+      - 1
+      - 3
+      - 5
+      - 7
+      - 14
+      - 30
+      - 60
+      - 90
+      - 120
+      - 150
+      - 180
+      - 365
+      - 400
+      - 545
+      - 731
+      - 1827
+      - 3653
+
+  LambdaReservedConcurrency:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    MaxValue: 10
+    Description: Optional reserved concurrency; 0 leaves the account unreserved when no Lambda headroom exists.
+
+  ApiThrottlingRateLimit:
+    Type: Number
+    Default: 1
+    MinValue: 0.1
+    MaxValue: 10
+    Description: Steady-state HTTP API request rate used as a spend guard.
+
+  ApiThrottlingBurstLimit:
+    Type: Number
+    Default: 2
+    MinValue: 1
+    MaxValue: 20
+    Description: HTTP API burst capacity used as a spend guard.
+
+  CloudFrontPriceClass:
+    Type: String
+    Default: PriceClass_100
+    AllowedValues:
+      - PriceClass_100
+      - PriceClass_200
+      - PriceClass_All
+    Description: CloudFront edge price class; PriceClass_100 is the lowest-cost default.
+
+  BudgetLimitUsd:
+    Type: Number
+    Default: 20
+    MinValue: 0.01
+    MaxValue: 20
+    Description: Maximum monthly AWS cost budget for this account boundary; never increase above USD 20 here.
+
+  BudgetAlertEmail:
+    Type: String
+    Default: ''
+    Description: Optional email subscription for the Orion budget SNS alerts.
+    AllowedPattern: '^$|^[^@ ]+@[^@ ]+\.[^@ ]+$'
+
+Conditions:
+  HasFrontendBucketName: !Not [!Equals [!Ref FrontendBucketName, '']]
+  HasArtifactBucketName: !Not [!Equals [!Ref ArtifactBucketName, '']]
+  HasSecretsKmsKey: !Not [!Equals [!Ref SecretsKmsKeyArn, '']]
+  HasModelBaseUrl: !Not [!Equals [!Ref ModelBaseUrl, '']]
+  HasEmbeddingBaseUrl: !Not [!Equals [!Ref EmbeddingBaseUrl, '']]
+  IsOpenRouterInference: !Equals [!Ref InferenceProvider, openrouter]
+  IsMantleInference: !Equals [!Ref InferenceProvider, bedrock]
+  IsBedrockRuntimeInference: !Equals [!Ref InferenceProvider, bedrock-runtime]
+  IsBedrockInference: !Or [!Condition IsMantleInference, !Condition IsBedrockRuntimeInference]
+  HasCloudFrontAliases: !Not [!Equals [!Ref CloudFrontAliases, '']]
+  HasCloudFrontCertificate: !Not [!Equals [!Ref AcmCertificateArn, '']]
+  HasBudgetAlertEmail: !Not [!Equals [!Ref BudgetAlertEmail, '']]
+  HasLambdaReservedConcurrency: !Not [!Equals [!Ref LambdaReservedConcurrency, 0]]
+
+Rules:
+  AliasesRequireCertificate:
+    RuleCondition: !Not [!Equals [!Ref CloudFrontAliases, '']]
+    Assertions:
+      - Assert: !Not [!Equals [!Ref AcmCertificateArn, '']]
+        AssertDescription: A custom CloudFront alias requires an ACM certificate in us-east-1.
+
+  RuntimeProviderRequiresNova:
+    RuleCondition: !Equals [!Ref InferenceProvider, bedrock-runtime]
+    Assertions:
+      - Assert: !Equals [!Ref BedrockModelId, amazon.nova-micro-v1:0]
+        AssertDescription: bedrock-runtime is reserved for the explicit Amazon Nova Micro alternative.
+
+Resources:
+  OrionBudgetTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: !Sub '${ProjectName}-${EnvironmentName}-budget-alerts'
+      Tags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+
+  OrionBudgetTopicPolicy:
+    Type: AWS::SNS::TopicPolicy
+    Properties:
+      Topics:
+        - !Ref OrionBudgetTopic
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowBudgetsToPublish
+            Effect: Allow
+            Principal:
+              Service: budgets.amazonaws.com
+            Action: sns:Publish
+            Resource: !Ref OrionBudgetTopic
+            Condition:
+              StringEquals:
+                aws:SourceAccount: !Ref AWS::AccountId
+
+  OrionBudgetEmailSubscription:
+    Condition: HasBudgetAlertEmail
+    Type: AWS::SNS::Subscription
+    Properties:
+      Protocol: email
+      TopicArn: !Ref OrionBudgetTopic
+      Endpoint: !Ref BudgetAlertEmail
+
+  OrionCostStopPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: !Sub '${ProjectName}-${EnvironmentName}-cost-stop'
+      Description: Denies Orion Lambda calls that can create variable provider or artifact spend after the monthly budget trips.
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - !If
+            - IsBedrockInference
+            - Sid: StopPaidInferenceAndTranscription
+              Effect: Deny
+              Action:
+                - bedrock:InvokeModel
+                - bedrock-mantle:CreateInference
+                - transcribe:*
+              Resource: '*'
+            - !Ref AWS::NoValue
+          - Sid: StopArtifactWrites
+            Effect: Deny
+            Action:
+              - s3:AbortMultipartUpload
+              - s3:DeleteObject
+              - s3:PutObject
+              - s3:PutObjectAcl
+              - s3:PutObjectTagging
+            Resource: !Sub '${ArtifactBucket.Arn}/*'
+
+  OrionBudgetActionRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: budgets.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: OrionBudgetAttachCostStop
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: ManageCostStopPolicyOnOrionRole
+                Effect: Allow
+                Action:
+                  - iam:AttachRolePolicy
+                  - iam:DetachRolePolicy
+                  - iam:GetRole
+                  - iam:ListAttachedRolePolicies
+                Resource: !GetAtt OrionApiRole.Arn
+
+  OrionMonthlyBudget:
+    Type: AWS::Budgets::Budget
+    Properties:
+      Budget:
+        BudgetName: !Sub '${ProjectName}-${EnvironmentName}-monthly-budget'
+        BudgetLimit:
+          Amount: !Ref BudgetLimitUsd
+          Unit: USD
+        TimeUnit: MONTHLY
+        BudgetType: COST
+        CostTypes:
+          IncludeCredit: false
+          IncludeDiscount: true
+          IncludeOtherSubscription: true
+          IncludeRecurring: true
+          IncludeRefund: false
+          IncludeSubscription: true
+          IncludeSupport: true
+          IncludeTax: true
+          UseAmortized: false
+          UseBlended: false
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref OrionBudgetTopic
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref OrionBudgetTopic
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref OrionBudgetTopic
+        - Notification:
+            NotificationType: FORECASTED
+            ComparisonOperator: GREATER_THAN
+            Threshold: 80
+          Subscribers:
+            - SubscriptionType: SNS
+              Address: !Ref OrionBudgetTopic
+      ResourceTags:
+        - Key: Project
+          Value: !Ref ProjectName
+        - Key: Environment
+          Value: !Ref EnvironmentName
+        - Key: CostLimitUsd
+          Value: !Sub '${BudgetLimitUsd}'
+
+  OrionBudgetActionActual:
+    Type: AWS::Budgets::BudgetsAction
+    DependsOn:
+      - OrionCostStopPolicy
+      - OrionBudgetActionRole
+    Properties:
+      ActionThreshold:
+        Value: !Ref BudgetLimitUsd
+        Type: ABSOLUTE_VALUE
+      ActionType: APPLY_IAM_POLICY
+      ApprovalModel: AUTOMATIC
+      BudgetName: !Ref OrionMonthlyBudget
+      Definition:
+        IamActionDefinition:
+          PolicyArn: !Ref OrionCostStopPolicy
+          Roles:
+            - !Ref OrionApiRole
+      ExecutionRoleArn: !GetAtt OrionBudgetActionRole.Arn
+      NotificationType: ACTUAL
+      Subscribers:
+        - Type: SNS
+          Address: !Ref OrionBudgetTopic
+
+  OrionBudgetActionForecasted:
+    Type: AWS::Budgets::BudgetsAction
+    DependsOn:
+      - OrionCostStopPolicy
+      - OrionBudgetActionRole
+    Properties:
+      ActionThreshold:
+        Value: !Ref BudgetLimitUsd
+        Type: ABSOLUTE_VALUE
+      ActionType: APPLY_IAM_POLICY
+      ApprovalModel: AUTOMATIC
+      BudgetName: !Ref OrionMonthlyBudget
+      Definition:
+        IamActionDefinition:
+          PolicyArn: !Ref OrionCostStopPolicy
+          Roles:
+            - !Ref OrionApiRole
+      ExecutionRoleArn: !GetAtt OrionBudgetActionRole.Arn
+      NotificationType: FORECASTED
+      Subscribers:
+        - Type: SNS
+          Address: !Ref OrionBudgetTopic
+
+  FrontendBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !If [HasFrontendBucketName, !Ref FrontendBucketName, !Ref AWS::NoValue]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: OrionProject
+          Value: !Ref ProjectName
+        - Key: OrionEnvironment
+          Value: !Ref EnvironmentName
+        - Key: DataClass
+          Value: public-frontend
+
+  ArtifactBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !If [HasArtifactBucketName, !Ref ArtifactBucketName, !Ref AWS::NoValue]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: AbortIncompleteArtifactUploads
+            Status: Enabled
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+          - Id: ExpireNoncurrentArtifactVersions
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+      Tags:
+        - Key: OrionProject
+          Value: !Ref ProjectName
+        - Key: OrionEnvironment
+          Value: !Ref EnvironmentName
+        - Key: DataClass
+          Value: learner-artifact
+
+  FrontendBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref FrontendBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${FrontendBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${FrontendDistribution}'
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt FrontendBucket.Arn
+              - !Sub '${FrontendBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  ArtifactBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ArtifactBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt ArtifactBucket.Arn
+              - !Sub '${ArtifactBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+  FrontendOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Description: !Sub '${ProjectName} ${EnvironmentName} private S3 origin'
+        Name: !Sub '${ProjectName}-${EnvironmentName}-frontend'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  FrontendDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        Comment: !Sub '${ProjectName} ${EnvironmentName} frontend'
+        DefaultRootObject: index.html
+        HttpVersion: http2
+        PriceClass: !Ref CloudFrontPriceClass
+        Aliases: !If [HasCloudFrontAliases, !Split [',', !Ref CloudFrontAliases], !Ref AWS::NoValue]
+        Origins:
+          - Id: !Sub 's3-${FrontendBucket}'
+            DomainName: !GetAtt FrontendBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt FrontendOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: !Sub 's3-${FrontendBucket}'
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          Compress: true
+          ForwardedValues:
+            QueryString: false
+            Cookies:
+              Forward: none
+          MinTTL: 0
+          DefaultTTL: 86400
+          MaxTTL: 31536000
+        CustomErrorResponses:
+          - ErrorCode: 403
+            ErrorCachingMinTTL: 0
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+          - ErrorCode: 404
+            ErrorCachingMinTTL: 0
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+        Restrictions:
+          GeoRestriction:
+            RestrictionType: none
+        ViewerCertificate:
+          !If
+            - HasCloudFrontCertificate
+            - AcmCertificateArn: !Ref AcmCertificateArn
+              MinimumProtocolVersion: TLSv1.2_2021
+              SslSupportMethod: sni-only
+            - CloudFrontDefaultCertificate: true
+
+  OrionApiLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ProjectName}-${EnvironmentName}-api'
+      RetentionInDays: !Ref LogRetentionInDays
+      Tags:
+        - Key: OrionProject
+          Value: !Ref ProjectName
+        - Key: OrionEnvironment
+          Value: !Ref EnvironmentName
+
+  OrionHttpApi:
+    Type: AWS::ApiGatewayV2::Api
+    Properties:
+      Name: !Sub '${ProjectName}-${EnvironmentName}-http'
+      ProtocolType: HTTP
+      CorsConfiguration:
+        AllowCredentials: false
+        AllowHeaders:
+          - Accept
+          - Content-Type
+          - Idempotency-Key
+          - X-Command-Id
+          - X-Orion-Session-Token
+        AllowMethods:
+          - GET
+          - POST
+          - DELETE
+          - OPTIONS
+        AllowOrigins: !Split [',', !Ref CorsAllowedOrigins]
+        MaxAge: 300
+
+  OrionHttpApiStage:
+    Type: AWS::ApiGatewayV2::Stage
+    Properties:
+      ApiId: !Ref OrionHttpApi
+      StageName: '$default'
+      AutoDeploy: true
+      DefaultRouteSettings:
+        ThrottlingRateLimit: !Ref ApiThrottlingRateLimit
+        ThrottlingBurstLimit: !Ref ApiThrottlingBurstLimit
+
+  OrionApiRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: lambda.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: OrionApiRuntime
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: WriteOwnLogs
+                Effect: Allow
+                Action:
+                  - logs:CreateLogStream
+                  - logs:PutLogEvents
+                Resource: !Sub 'arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/${ProjectName}-${EnvironmentName}-api:*'
+              - Sid: ReadProviderSecret
+                Effect: Allow
+                Action:
+                  - secretsmanager:DescribeSecret
+                  - secretsmanager:GetSecretValue
+                Resource: !Ref ProviderSecretArn
+              - Sid: ReadWriteVersionedArtifacts
+                Effect: Allow
+                Action:
+                  - s3:GetObject
+                  - s3:GetObjectVersion
+                  - s3:PutObject
+                  - s3:DeleteObject
+                  - s3:DeleteObjectVersion
+                Resource: !Sub '${ArtifactBucket.Arn}/*'
+              - Sid: ReadArtifactBucketMetadata
+                Effect: Allow
+                Action:
+                  - s3:GetBucketLocation
+                  - s3:ListBucket
+                Resource: !GetAtt ArtifactBucket.Arn
+              - Sid: InvokeOwnAsyncEvaluationWorker
+                Effect: Allow
+                Action:
+                  - lambda:InvokeFunction
+                Resource: !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:${AWS::AccountId}:function:${ProjectName}-${EnvironmentName}-api'
+              - !If
+                - IsBedrockInference
+                - Sid: InvokeBedrockEmbeddings
+                  Effect: Allow
+                  Action:
+                    - bedrock:InvokeModel
+                  Resource: !Sub 'arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${BedrockEmbeddingModelId}'
+                - !Ref AWS::NoValue
+              - !If
+                - IsMantleInference
+                - Sid: CallBedrockMantle
+                  Effect: Allow
+                  Action:
+                    - bedrock-mantle:CreateInference
+                    - bedrock-mantle:GetProject
+                    - bedrock-mantle:ListProjects
+                    - bedrock-mantle:ListTagsForResources
+                  Resource: '*'
+                - !Ref AWS::NoValue
+              - !If
+                - IsBedrockRuntimeInference
+                - Sid: InvokeNovaMicroTextModel
+                  Effect: Allow
+                  Action:
+                    - bedrock:InvokeModel
+                  Resource: !Sub 'arn:${AWS::Partition}:bedrock:${BedrockRegion}::foundation-model/${BedrockModelId}'
+                - !Ref AWS::NoValue
+        - !If
+          - HasSecretsKmsKey
+          - PolicyName: OrionProviderSecretKmsDecrypt
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Sid: DecryptProviderSecret
+                  Effect: Allow
+                  Action:
+                    - kms:Decrypt
+                  Resource: !Ref SecretsKmsKeyArn
+          - !Ref AWS::NoValue
+
+  OrionApiFunction:
+    Type: AWS::Lambda::Function
+    DependsOn:
+      - OrionApiLogGroup
+    Properties:
+      FunctionName: !Sub '${ProjectName}-${EnvironmentName}-api'
+      Description: !Sub '${ProjectName} bounded learning FastAPI service'
+      Runtime: python3.11
+      Handler: handler.handler
+      Architectures:
+        - !Ref LambdaArchitecture
+      MemorySize: !Ref LambdaMemorySize
+      Timeout: !Ref LambdaTimeoutSeconds
+      ReservedConcurrentExecutions: !If [HasLambdaReservedConcurrency, !Ref LambdaReservedConcurrency, !Ref AWS::NoValue]
+      Role: !GetAtt OrionApiRole.Arn
+      Code:
+        S3Bucket: !Ref LambdaCodeBucket
+        S3Key: !Ref LambdaCodeKey
+        S3ObjectVersion: !Ref LambdaCodeVersion
+      Environment:
+        Variables:
+          ENABLE_MOCK_DATA: 'false'
+          ORION_RUNTIME_MODE: live
+          OBJECT_STORE_PROVIDER: s3
+          S3_BUCKET: !Ref ArtifactBucket
+          S3_REGION: !Ref AWS::Region
+          S3_FORCE_PATH_STYLE: 'false'
+          DATABASE_SCHEMA: !Ref DatabaseSchema
+          COCKROACH_MCP_DATABASE: !Ref CockroachMcpDatabase
+          COCKROACH_MCP_URL: !Ref CockroachMcpUrl
+          COCKROACH_MCP_CLUSTER_ID: !Ref CockroachMcpClusterId
+          CORS_ORIGINS: !Ref CorsAllowedOrigins
+          # Preserve the explicit provider label so runtime status, traces, and
+          # evidence disclose OpenRouter rather than a generic compatibility
+          # adapter. The Lambda loader only maps the secret field name.
+          ORION_INFERENCE_PROVIDER: !Ref InferenceProvider
+          INFERENCE_PROVIDER: !Ref InferenceProvider
+          BEDROCK_REGION: !Ref BedrockRegion
+          BEDROCK_MODEL_ID: !Ref BedrockModelId
+          BEDROCK_EMBEDDING_MODEL_ID: !Ref BedrockEmbeddingModelId
+          BEDROCK_EMBEDDING_DIMENSIONS: !Ref BedrockEmbeddingDimensions
+          MODEL_TIMEOUT_SECONDS: !Ref ProviderTimeoutSeconds
+          MODEL_FALLBACK_TIMEOUT_SECONDS: !Ref FallbackTimeoutSeconds
+          EMBEDDING_TIMEOUT_SECONDS: !Ref ProviderTimeoutSeconds
+          MCP_TIMEOUT_SECONDS: !Ref McpTimeoutSeconds
+          EVALUATION_JOB_TIMEOUT_SECONDS: !Ref EvaluationJobTimeoutSeconds
+          # The worker invokes this same function asynchronously. Use the
+          # deterministic function name instead of Ref here; self-referencing
+          # the function resource creates a CloudFormation circular dependency.
+          ORION_ASYNC_WORKER_FUNCTION_NAME: !Sub '${ProjectName}-${EnvironmentName}-api'
+          MODEL_BASE_URL: !If
+            - IsOpenRouterInference
+            - !Ref OpenRouterModelBaseUrl
+            - !If
+              - HasModelBaseUrl
+              - !Ref ModelBaseUrl
+              - !If
+                - IsMantleInference
+                - !Sub 'https://bedrock-mantle.${BedrockRegion}.api.aws/openai/v1'
+                - ''
+          MODEL_NAME: !If [IsOpenRouterInference, !Ref OpenRouterModelName, !Ref BedrockModelId]
+          MODEL_FALLBACK_NAME: !If [IsOpenRouterInference, !Ref OpenRouterFallbackModel, '']
+          EMBEDDING_BASE_URL: !If
+            - IsOpenRouterInference
+            - !Ref OpenRouterEmbeddingBaseUrl
+            - !If
+              - HasEmbeddingBaseUrl
+              - !Ref EmbeddingBaseUrl
+              - !Sub 'https://bedrock-runtime.${BedrockRegion}.amazonaws.com'
+          EMBEDDING_MODEL: !If [IsOpenRouterInference, !Ref OpenRouterEmbeddingModel, !Ref BedrockEmbeddingModelId]
+          EMBEDDING_DIMENSIONS: !If [IsOpenRouterInference, !Ref OpenRouterEmbeddingDimensions, !Ref BedrockEmbeddingDimensions]
+          ORION_PROVIDER_SECRET_ARN: !Ref ProviderSecretArn
+          PGSSLROOTCERT: /var/task/cockroach-root.crt
+
+  OrionHttpApiIntegration:
+    Type: AWS::ApiGatewayV2::Integration
+    Properties:
+      ApiId: !Ref OrionHttpApi
+      IntegrationType: AWS_PROXY
+      IntegrationUri: !GetAtt OrionApiFunction.Arn
+      PayloadFormatVersion: '2.0'
+      # HTTP API integrations are capped at 30 seconds by AWS. Commands only
+      # enqueue async jobs, so provider latency is handled by the worker.
+      TimeoutInMillis: 30000
+
+  OrionHttpApiProxyRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrionHttpApi
+      RouteKey: 'ANY /{proxy+}'
+      Target: !Sub 'integrations/${OrionHttpApiIntegration}'
+
+  OrionHttpApiRootRoute:
+    Type: AWS::ApiGatewayV2::Route
+    Properties:
+      ApiId: !Ref OrionHttpApi
+      RouteKey: 'ANY /'
+      Target: !Sub 'integrations/${OrionHttpApiIntegration}'
+
+  OrionApiInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      Action: lambda:InvokeFunction
+      FunctionName: !Ref OrionApiFunction
+      Principal: apigateway.amazonaws.com
+      SourceArn: !Sub 'arn:${AWS::Partition}:execute-api:${AWS::Region}:${AWS::AccountId}:${OrionHttpApi}/*/*'
+
+Outputs:
+  FrontendBucketName:
+    Description: Private S3 bucket receiving the built Orion frontend.
+    Value: !Ref FrontendBucket
+  ArtifactBucketName:
+    Description: Private versioned S3 bucket for Passport artifacts.
+    Value: !Ref ArtifactBucket
+  CloudFrontDistributionId:
+    Description: CloudFront distribution identifier for invalidations and inspection.
+    Value: !Ref FrontendDistribution
+  CloudFrontDomainName:
+    Description: CloudFront hostname for the frontend.
+    Value: !GetAtt FrontendDistribution.DomainName
+  HttpApiId:
+    Description: API Gateway HTTP API identifier.
+    Value: !Ref OrionHttpApi
+  HttpApiEndpoint:
+    Description: API Gateway HTTP API base URL.
+    Value: !GetAtt OrionHttpApi.ApiEndpoint
+  LambdaFunctionName:
+    Description: FastAPI Lambda function name.
+    Value: !Ref OrionApiFunction
+  LambdaRoleArn:
+    Description: Least-privilege Lambda execution role ARN.
+    Value: !GetAtt OrionApiRole.Arn
+  ProviderSecretArn:
+    Description: Existing Secrets Manager secret consumed through server-side references.
+    Value: !Ref ProviderSecretArn
+  MonthlyBudgetName:
+    Description: Account-wide monthly AWS cost budget name.
+    Value: !Ref OrionMonthlyBudget
+  BudgetLimitUsd:
+    Description: Maximum monthly AWS budget amount enforced by the template.
+    Value: !Ref BudgetLimitUsd
+  BudgetAlertTopicArn:
+    Description: SNS topic receiving Orion budget notifications.
+    Value: !Ref OrionBudgetTopic

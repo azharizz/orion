@@ -1,0 +1,109 @@
+[
+  {
+    "id": "ATTEMPT-LEARNER-001",
+    "learnerId": "LEARNER-SYNTH-001",
+    "missionId": "MISSION-CORRELATION-001",
+    "status": "evaluated",
+    "startedAt": "2026-08-10T09:00:00Z",
+    "submittedAt": "2026-08-10T09:08:00Z",
+    "claim": {
+      "text": "Taxi arrivals and umbrella sales are correlated, but rain likely causes both; the data do not show that umbrellas cause taxi rides.",
+      "verdict": "causal_claim_rejected",
+      "confidence": 92,
+      "evidenceIds": ["EVIDENCE-CORRELATION-001"]
+    },
+    "response": "The pattern is an association, not a causal result. Rain increases umbrella purchases and also makes people use taxis, so rain is a confounder.",
+    "evidenceAssessments": [
+      {
+        "evidenceId": "EVIDENCE-CORRELATION-001",
+        "interpretation": "causal_claim_rejected",
+        "reasoning": "The data are observational and rainfall is a shared cause.",
+        "score": 1
+      }
+    ],
+    "memoryTrace": {
+      "id": "MEMORY-TRACE-001",
+      "learnerId": "LEARNER-SYNTH-001",
+      "conceptId": "CONCEPT-CORRELATION-001",
+      "mastery": "secure",
+      "recallStrength": 88,
+      "lastReviewedAt": "2026-08-10T09:08:00Z",
+      "events": [
+        { "type": "retrieved", "at": "2026-08-10T09:02:00Z", "note": "Recalled that association is not an intervention." },
+        { "type": "applied", "at": "2026-08-10T09:07:00Z", "note": "Named rainfall as a shared cause." }
+      ]
+    },
+    "artifactManifest": {
+      "version": 1,
+      "primaryArtifactId": "ARTIFACT-CLAIM-001",
+      "artifacts": [
+        { "id": "ARTIFACT-CLAIM-001", "kind": "claim", "title": "Evidence classification", "content": "Association only; rain is a plausible confounder.", "evidenceIds": ["EVIDENCE-CORRELATION-001"], "createdAt": "2026-08-10T09:08:00Z" },
+        { "id": "ARTIFACT-MATRIX-001", "kind": "evidence_matrix", "title": "Variables and roles", "content": "Rain -> umbrella sales and taxi arrivals.", "evidenceIds": ["EVIDENCE-CORRELATION-001"], "createdAt": "2026-08-10T09:08:00Z" }
+      ]
+    },
+    "evaluation": {
+      "score": 2,
+      "maxScore": 2,
+      "verdict": "causal_claim_rejected",
+      "evidenceAssessments": [
+        { "evidenceId": "EVIDENCE-CORRELATION-001", "interpretation": "causal_claim_rejected", "reasoning": "The data are observational and rainfall is a shared cause.", "score": 1 }
+      ],
+      "gapSignals": [
+        { "conceptId": "CONCEPT-CORRELATION-001", "status": "resolved", "confidence": 100, "reason": "The learner distinguished association from causation.", "sourceAttemptIds": ["ATTEMPT-LEARNER-001"], "detectedAt": "2026-08-10T09:08:00Z" }
+      ],
+      "feedback": ["You correctly separated the observed association from a causal claim.", "Rain is a strong shared-cause explanation."],
+      "evaluatedAt": "2026-08-10T09:08:30Z"
+    }
+  },
+  {
+    "id": "ATTEMPT-LEARNER-002",
+    "learnerId": "LEARNER-SYNTH-001",
+    "missionId": "MISSION-EXPERIMENT-001",
+    "status": "evaluated",
+    "startedAt": "2026-08-11T07:30:00Z",
+    "submittedAt": "2026-08-11T07:42:00Z",
+    "claim": {
+      "text": "A randomized reminder trial can estimate whether reminders cause more practice completion.",
+      "verdict": "causal_support",
+      "confidence": 78,
+      "evidenceIds": ["EVIDENCE-EXPERIMENT-001"]
+    },
+    "response": "Randomly assign learners to a reminder group or no-reminder control, then compare practice completion after two weeks. Ignoring reminders could dilute the effect.",
+    "evidenceAssessments": [
+      { "evidenceId": "EVIDENCE-EXPERIMENT-001", "interpretation": "causal_support", "reasoning": "Random assignment makes the groups comparable in expectation.", "score": 1 }
+    ],
+    "memoryTrace": {
+      "id": "MEMORY-TRACE-002",
+      "learnerId": "LEARNER-SYNTH-001",
+      "conceptId": "CONCEPT-EXPERIMENT-001",
+      "mastery": "developing",
+      "recallStrength": 64,
+      "lastReviewedAt": "2026-08-11T07:42:00Z",
+      "events": [
+        { "type": "retrieved", "at": "2026-08-11T07:32:00Z", "note": "Recalled the need for a comparison group." },
+        { "type": "corrected", "at": "2026-08-11T07:42:00Z", "note": "Still needs to distinguish random assignment from random sampling." }
+      ]
+    },
+    "artifactManifest": {
+      "version": 1,
+      "primaryArtifactId": "ARTIFACT-PLAN-001",
+      "artifacts": [
+        { "id": "ARTIFACT-PLAN-001", "kind": "experiment_plan", "title": "Reminder trial plan", "content": "Randomly assign reminder versus no reminder; compare completion after two weeks.", "evidenceIds": ["EVIDENCE-EXPERIMENT-001"], "createdAt": "2026-08-11T07:42:00Z" },
+        { "id": "ARTIFACT-CLAIM-002", "kind": "claim", "title": "Causal claim", "content": "The randomized comparison supports a reminder effect.", "evidenceIds": ["EVIDENCE-EXPERIMENT-001"], "createdAt": "2026-08-11T07:42:00Z" }
+      ]
+    },
+    "evaluation": {
+      "score": 2,
+      "maxScore": 3,
+      "verdict": "causal_support",
+      "evidenceAssessments": [
+        { "evidenceId": "EVIDENCE-EXPERIMENT-001", "interpretation": "causal_support", "reasoning": "Random assignment makes the groups comparable in expectation.", "score": 1 }
+      ],
+      "gapSignals": [
+        { "conceptId": "CONCEPT-EXPERIMENT-001", "status": "resolving", "confidence": 67, "reason": "The design is causal, but the response does not clearly distinguish assignment from sampling.", "sourceAttemptIds": ["ATTEMPT-LEARNER-002"], "detectedAt": "2026-08-11T07:42:30Z" }
+      ],
+      "feedback": ["Your random-assignment comparison supports a causal interpretation.", "Add the outcome measurement and distinguish random assignment from random sampling."],
+      "evaluatedAt": "2026-08-11T07:43:00Z"
+    }
+  }
+]

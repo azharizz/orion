@@ -1,0 +1,38 @@
+[
+  {
+    "id": "EXPECTED-CORRELATION-001",
+    "missionId": "MISSION-CORRELATION-001",
+    "description": "Observational umbrella and taxi data should reject a causal claim and surface rain as a confounder.",
+    "verdict": "causal_claim_rejected",
+    "gapSignals": [{ "conceptId": "CONCEPT-CORRELATION-001", "status": "resolved" }],
+    "feedbackMustInclude": ["association", "rain"],
+    "artifactKinds": ["claim", "evidence_matrix"]
+  },
+  {
+    "id": "EXPECTED-EXPERIMENT-001",
+    "missionId": "MISSION-EXPERIMENT-001",
+    "description": "A randomized reminder comparison supports a causal claim, while the assignment-versus-sampling distinction remains a learning gap.",
+    "verdict": "causal_support",
+    "gapSignals": [{ "conceptId": "CONCEPT-EXPERIMENT-001", "status": "resolving" }],
+    "feedbackMustInclude": ["random assignment", "random sampling"],
+    "artifactKinds": ["claim", "experiment_plan"]
+  },
+  {
+    "id": "EXPECTED-CONFOUNDER-001",
+    "missionId": "MISSION-CONFOUNDER-001",
+    "description": "Coffee and sleep survey data should trigger a confounder explanation rather than a direct causal conclusion.",
+    "verdict": "causal_claim_rejected",
+    "gapSignals": [{ "conceptId": "CONCEPT-CONFOUNDING-001", "status": "suspected" }],
+    "feedbackMustInclude": ["shared cause", "observational"],
+    "artifactKinds": ["claim", "evidence_matrix", "reflection"]
+  },
+  {
+    "id": "EXPECTED-COUNTERFACTUAL-001",
+    "missionId": "MISSION-COUNTERFACTUAL-001",
+    "description": "The tutoring lottery comparison should make the missing untreated outcome explicit.",
+    "verdict": "causal_support",
+    "gapSignals": [{ "conceptId": "CONCEPT-COUNTERFACTUAL-001", "status": "suspected" }],
+    "feedbackMustInclude": ["without tutoring", "before-after"],
+    "artifactKinds": ["claim", "counterfactual", "experiment_plan"]
+  }
+]

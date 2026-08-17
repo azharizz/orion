@@ -1,0 +1,36 @@
+:root {
+  color-scheme: dark;
+
+  --orion-black: #050816;
+  --orion-black-soft: #0b1224;
+  --orion-black-raised: #111d3b;
+  --orion-white: #f3f7ff;
+  --orion-paper: #eef5ff;
+  --orion-paper-ink: #0b1730;
+  --orion-signal: #4d9dff;
+  --orion-signal-pale: #c8e3ff;
+  --orion-sage: #8db8e8;
+  --orion-accent: #75c9ff;
+
+  --orion-rail: rgba(200, 227, 255, 0.32);
+  --orion-rail-strong: rgba(200, 227, 255, 0.6);
+  --orion-grid: rgba(200, 227, 255, 0.09);
+  --orion-shadow: 0 1rem 3rem rgba(5, 8, 22, 0.22);
+  --orion-signal-glow: 0 0 2.75rem rgba(77, 157, 255, 0.3);
+
+  --orion-display: "Iowan Old Style", "Palatino Linotype", "Book Antiqua", Palatino, Georgia, serif;
+  --orion-sans: "Avenir Next", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --orion-mono: "SFMono-Regular", Consolas, "Liberation Mono", Menlo, monospace;
+
+  --orion-gutter: clamp(1rem, 4.8vw, 5rem);
+  --orion-content-max: 118rem;
+  --orion-control-size: 2.75rem;
+  --orion-line: 1px;
+}
+
+[data-theme="paper"] {
+  color-scheme: light;
+  --orion-rail: rgba(11, 23, 48, 0.28);
+  --orion-rail-strong: rgba(11, 23, 48, 0.56);
+  --orion-grid: rgba(11, 23, 48, 0.1);
+}

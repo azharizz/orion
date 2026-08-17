@@ -1,0 +1,79 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: Orion deployment-assets bucket used by the plain CloudFormation Lambda packaging flow.
+
+Parameters:
+  ProjectName:
+    Type: String
+    Default: Orion
+    AllowedPattern: '^[A-Za-z][A-Za-z0-9-]{0,19}$'
+    MaxLength: 20
+
+  EnvironmentName:
+    Type: String
+    Default: production
+    AllowedPattern: '^[a-z][a-z0-9-]{0,15}$'
+    MaxLength: 16
+
+  DeploymentBucketName:
+    Type: String
+    Default: ''
+    Description: Optional globally unique name. Leave empty for a CloudFormation-generated name.
+    AllowedPattern: '^$|[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$'
+
+Conditions:
+  HasDeploymentBucketName: !Not [!Equals [!Ref DeploymentBucketName, '']]
+
+Resources:
+  DeploymentBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !If [HasDeploymentBucketName, !Ref DeploymentBucketName, !Ref AWS::NoValue]
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      OwnershipControls:
+        Rules:
+          - ObjectOwnership: BucketOwnerEnforced
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: OrionProject
+          Value: !Ref ProjectName
+        - Key: OrionEnvironment
+          Value: !Ref EnvironmentName
+        - Key: DataClass
+          Value: deployment-package
+
+  DeploymentBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DeploymentBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource:
+              - !GetAtt DeploymentBucket.Arn
+              - !Sub '${DeploymentBucket.Arn}/*'
+            Condition:
+              Bool:
+                aws:SecureTransport: 'false'
+
+Outputs:
+  DeploymentBucketName:
+    Description: Versioned private bucket for Lambda deployment packages.
+    Value: !Ref DeploymentBucket
+  DeploymentBucketArn:
+    Description: Deployment package bucket ARN.
+    Value: !GetAtt DeploymentBucket.Arn

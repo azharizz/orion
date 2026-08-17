@@ -1,0 +1,46 @@
+[
+  {
+    "id": "CONCEPT-CORRELATION-001",
+    "slug": "association-is-not-causation",
+    "title": "Association is not causation",
+    "kind": "correlation",
+    "statement": "A relationship between two variables can be real without one variable causing the other.",
+    "distinction": "Correlation describes co-movement; causation requires a defensible intervention story and a comparison that rules out plausible alternatives.",
+    "tags": ["association", "causal-inference", "evidence"],
+    "prerequisiteIds": [],
+    "commonMisconceptions": ["A large correlation proves causation.", "A statistically significant relationship proves causation."]
+  },
+  {
+    "id": "CONCEPT-CONFOUNDING-001",
+    "slug": "confounding-variable",
+    "title": "Confounding variables",
+    "kind": "confounding",
+    "statement": "A third variable can influence both the apparent cause and the outcome, creating or distorting an association.",
+    "distinction": "A confounder is a shared cause that must be addressed before an observed relationship can be interpreted causally.",
+    "tags": ["confounding", "alternative-explanations", "observational-data"],
+    "prerequisiteIds": ["CONCEPT-CORRELATION-001"],
+    "commonMisconceptions": ["Controlling for every measured variable always removes confounding.", "A confounder must be correlated with the outcome only."]
+  },
+  {
+    "id": "CONCEPT-EXPERIMENT-001",
+    "slug": "randomized-experiment",
+    "title": "Randomized experiments",
+    "kind": "causation",
+    "statement": "Random assignment makes treatment groups comparable in expectation, allowing outcome differences to estimate an intervention effect.",
+    "distinction": "The causal leverage comes from assignment, not simply from collecting more observations or observing a stronger relationship.",
+    "tags": ["randomization", "treatment", "control-group"],
+    "prerequisiteIds": ["CONCEPT-CORRELATION-001", "CONCEPT-CONFOUNDING-001"],
+    "commonMisconceptions": ["Random sampling and random assignment are interchangeable.", "Randomization guarantees a perfect result in one small sample."]
+  },
+  {
+    "id": "CONCEPT-COUNTERFACTUAL-001",
+    "slug": "counterfactual-outcome",
+    "title": "Counterfactual outcomes",
+    "kind": "counterfactual",
+    "statement": "A causal effect compares what happened under an intervention with what would have happened to the same unit without it.",
+    "distinction": "The untreated potential outcome is not directly observed for the treated unit; a design supplies a credible comparison for that missing counterfactual.",
+    "tags": ["potential-outcomes", "counterfactual", "comparison"],
+    "prerequisiteIds": ["CONCEPT-EXPERIMENT-001"],
+    "commonMisconceptions": ["The counterfactual is just a guess with no evidence.", "A before-and-after change always identifies the causal effect."]
+  }
+]

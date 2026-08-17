@@ -1,0 +1,29 @@
+# Dependencies and build output
+node_modules/
+backend/.venv/
+dist/
+coverage/
+.vite/
+.aws-build/
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.local
+
+# OS/editor noise
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.swp
+
+# Test artifacts
+playwright-report/
+test-results/
+*.log
+
+# Local-only data
+.orion/
+tmp/

@@ -1,0 +1,136 @@
+[
+  {
+    "id": "MISSION-CORRELATION-001",
+    "conceptId": "CONCEPT-CORRELATION-001",
+    "type": "classify_evidence",
+    "title": "The umbrella sales puzzle",
+    "prompt": "A shop sells more umbrellas on days when more people arrive by taxi. Does buying an umbrella cause taxi rides? Classify the evidence and explain the strongest alternative explanation.",
+    "objective": "Separate an observed association from a causal claim.",
+    "difficulty": "introductory",
+    "estimatedMinutes": 8,
+    "evidence": [
+      {
+        "id": "EVIDENCE-CORRELATION-001",
+        "title": "Umbrellas and taxi arrivals",
+        "kind": "observational",
+        "context": "A six-month store log records daily umbrella sales and taxi arrivals near the shop.",
+        "sampleSize": 182,
+        "variables": [
+          { "id": "umbrella-sales", "label": "Umbrella sales", "role": "outcome" },
+          { "id": "taxi-arrivals", "label": "Taxi arrivals", "role": "exposure" },
+          { "id": "rain", "label": "Rainfall", "role": "confounder" }
+        ],
+        "observations": ["Umbrella sales and taxi arrivals rise on the same days.", "Rainy days increase both measures."],
+        "limitations": ["No variable was assigned by the researcher.", "Rainfall is a plausible shared cause."],
+        "supports": ["correlation", "confounding"],
+        "causalInterpretation": "causal_claim_rejected"
+      }
+    ],
+    "rubric": [
+      { "id": "RUBRIC-CORRELATION-CLAIM", "criterion": "Names the evidence as associative rather than causal", "maxScore": 1, "successIndicators": ["correlation", "association"] },
+      { "id": "RUBRIC-CORRELATION-CONFOUNDER", "criterion": "Identifies rain as a shared cause", "maxScore": 1, "successIndicators": ["rain", "weather"] }
+    ],
+    "requiredArtifactKinds": ["claim", "evidence_matrix"]
+  },
+  {
+    "id": "MISSION-EXPERIMENT-001",
+    "conceptId": "CONCEPT-EXPERIMENT-001",
+    "type": "design_experiment",
+    "title": "Does the reminder cause practice?",
+    "prompt": "Design a fair test of whether a daily text reminder increases practice completion. Specify assignment, comparison, outcome, and one limitation.",
+    "objective": "Use random assignment and a comparison group to make a causal claim.",
+    "difficulty": "intermediate",
+    "estimatedMinutes": 12,
+    "evidence": [
+      {
+        "id": "EVIDENCE-EXPERIMENT-001",
+        "title": "Reminder trial",
+        "kind": "randomized_experiment",
+        "context": "400 learners are randomly assigned to receive a reminder or no reminder for two weeks.",
+        "sampleSize": 400,
+        "variables": [
+          { "id": "reminder", "label": "Daily reminder", "role": "exposure" },
+          { "id": "practice-completion", "label": "Practice completion", "role": "outcome" },
+          { "id": "prior-motivation", "label": "Prior motivation", "role": "control" }
+        ],
+        "observations": ["The reminder group completes more practice on average.", "Assignment was random before reminders began."],
+        "limitations": ["Some learners may ignore or share reminders.", "The two-week effect may not persist."],
+        "supports": ["causation", "mechanism"],
+        "causalInterpretation": "causal_support"
+      }
+    ],
+    "rubric": [
+      { "id": "RUBRIC-EXPERIMENT-ASSIGN", "criterion": "Uses random assignment", "maxScore": 1, "successIndicators": ["random", "assign"] },
+      { "id": "RUBRIC-EXPERIMENT-COMPARISON", "criterion": "Defines a control or comparison group and outcome", "maxScore": 1, "successIndicators": ["control", "comparison", "completion"] },
+      { "id": "RUBRIC-EXPERIMENT-LIMIT", "criterion": "Acknowledges a limitation without discarding the design", "maxScore": 1, "successIndicators": ["limitation", "ignore", "persist"] }
+    ],
+    "requiredArtifactKinds": ["claim", "experiment_plan"]
+  },
+  {
+    "id": "MISSION-CONFOUNDER-001",
+    "conceptId": "CONCEPT-CONFOUNDING-001",
+    "type": "find_confounder",
+    "title": "The coffee and sleep pattern",
+    "prompt": "A survey finds that people who drink more coffee report less sleep. Identify a plausible confounder, draw the direction of the backdoor path in words, and say what evidence would help.",
+    "objective": "Trace an alternative explanation through a shared cause.",
+    "difficulty": "intermediate",
+    "estimatedMinutes": 10,
+    "evidence": [
+      {
+        "id": "EVIDENCE-CONFOUNDER-001",
+        "title": "Coffee and reported sleep",
+        "kind": "observational",
+        "context": "A one-time survey compares self-reported coffee consumption with self-reported sleep duration.",
+        "sampleSize": 1250,
+        "variables": [
+          { "id": "coffee", "label": "Coffee consumption", "role": "exposure" },
+          { "id": "sleep", "label": "Sleep duration", "role": "outcome" },
+          { "id": "workload", "label": "Workload", "role": "confounder" }
+        ],
+        "observations": ["Higher coffee consumption is associated with fewer hours of sleep.", "People with heavier workloads tend to drink coffee and sleep less."],
+        "limitations": ["Exposure and outcome are measured at one time.", "Self-reports can be inaccurate."],
+        "supports": ["correlation", "confounding"],
+        "causalInterpretation": "causal_claim_rejected"
+      }
+    ],
+    "rubric": [
+      { "id": "RUBRIC-CONFOUNDER-NAME", "criterion": "Names workload or another shared cause", "maxScore": 1, "successIndicators": ["workload", "stress", "deadline"] },
+      { "id": "RUBRIC-CONFOUNDER-PATH", "criterion": "Explains the shared-cause path", "maxScore": 1, "successIndicators": ["coffee", "sleep", "both"] }
+    ],
+    "requiredArtifactKinds": ["claim", "evidence_matrix", "reflection"]
+  },
+  {
+    "id": "MISSION-COUNTERFACTUAL-001",
+    "conceptId": "CONCEPT-COUNTERFACTUAL-001",
+    "type": "test_counterfactual",
+    "title": "What would have happened without tutoring?",
+    "prompt": "A learner's score rises after tutoring. Write the counterfactual comparison needed to estimate the tutoring effect and explain why the before score alone is not enough.",
+    "objective": "Make the missing counterfactual explicit and choose a credible comparison.",
+    "difficulty": "advanced",
+    "estimatedMinutes": 14,
+    "evidence": [
+      {
+        "id": "EVIDENCE-COUNTERFACTUAL-001",
+        "title": "Tutoring and score change",
+        "kind": "natural_experiment",
+        "context": "Some learners receive tutoring because of a lottery for limited places; eligible learners not selected form a comparison group.",
+        "sampleSize": 120,
+        "variables": [
+          { "id": "tutoring", "label": "Tutoring assignment", "role": "exposure" },
+          { "id": "post-score", "label": "Post-tutoring score", "role": "outcome" },
+          { "id": "baseline-score", "label": "Baseline score", "role": "control" }
+        ],
+        "observations": ["Lottery winners improve more than eligible learners not selected.", "Baseline scores are recorded before assignment."],
+        "limitations": ["The estimate applies to learners eligible for the lottery.", "Some selected learners attend only part of the program."],
+        "supports": ["counterfactual", "causation"],
+        "causalInterpretation": "causal_support"
+      }
+    ],
+    "rubric": [
+      { "id": "RUBRIC-COUNTERFACTUAL-MISSING", "criterion": "States the same learner without tutoring as the ideal missing outcome", "maxScore": 1, "successIndicators": ["without tutoring", "same learner", "counterfactual"] },
+      { "id": "RUBRIC-COUNTERFACTUAL-COMPARISON", "criterion": "Uses lottery non-winners as the comparison", "maxScore": 1, "successIndicators": ["lottery", "not selected", "comparison"] },
+      { "id": "RUBRIC-COUNTERFACTUAL-BEFORE", "criterion": "Explains why before-after change can include maturation or time effects", "maxScore": 1, "successIndicators": ["before", "time", "maturation"] }
+    ],
+    "requiredArtifactKinds": ["claim", "counterfactual", "experiment_plan"]
+  }
+]

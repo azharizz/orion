@@ -1,0 +1,578 @@
+@import "./tokens.css";
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--orion-black);
+  min-width: 0;
+  scroll-behavior: smooth;
+  scrollbar-color: rgba(154, 203, 255, .78) rgba(5, 8, 22, .9);
+  scrollbar-width: thin;
+}
+
+/* Orion scrollbars: a quiet navigation rail for the galaxy surface. */
+* {
+  scrollbar-color: rgba(154, 203, 255, .78) rgba(5, 8, 22, .9);
+  scrollbar-width: thin;
+}
+
+*::-webkit-scrollbar {
+  height: .68rem;
+  width: .68rem;
+}
+
+*::-webkit-scrollbar-track {
+  background:
+    radial-gradient(circle at 50% 22%, rgba(218, 239, 255, .2) 0 .06rem, transparent .1rem),
+    linear-gradient(180deg, rgba(5, 8, 22, .98), rgba(11, 24, 48, .88));
+  border: 1px solid rgba(154, 203, 255, .14);
+}
+
+*::-webkit-scrollbar-thumb {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, .95) 0 .06rem, transparent .1rem),
+    linear-gradient(180deg, rgba(218, 239, 255, .92), rgba(77, 157, 255, .78));
+  border: 2px solid rgba(5, 8, 22, .9);
+  border-radius: 999px;
+  box-shadow: 0 0 .7rem rgba(77, 157, 255, .32);
+  min-height: 2.2rem;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background:
+    radial-gradient(circle at 50% 18%, rgba(255, 255, 255, 1) 0 .07rem, transparent .11rem),
+    linear-gradient(180deg, #fff, var(--orion-signal-pale));
+  box-shadow: 0 0 .9rem rgba(154, 203, 255, .58);
+}
+
+*::-webkit-scrollbar-thumb:active {
+  background: linear-gradient(180deg, var(--orion-signal-pale), var(--orion-signal));
+  box-shadow: 0 0 1rem rgba(77, 157, 255, .72);
+}
+
+*::-webkit-scrollbar-corner {
+  background: rgba(5, 8, 22, .96);
+}
+
+body {
+  background: var(--orion-black);
+  color: var(--orion-white);
+  font-family: var(--orion-sans);
+  margin: 0;
+  min-width: 0;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input,
+textarea,
+select {
+  color: inherit;
+  font: inherit;
+}
+
+button,
+a {
+  -webkit-tap-highlight-color: transparent;
+}
+
+button {
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+
+:where(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--orion-signal-pale);
+  outline-offset: 4px;
+}
+
+:where(.landing-chapter--paper, .landing-chapter--sage, .passport-artifact) :where(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline-color: var(--orion-paper-ink);
+}
+
+.sr-only {
+  border: 0;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  padding: 0;
+  position: absolute;
+  white-space: nowrap;
+  width: 1px;
+}
+
+img,
+svg {
+  display: block;
+  max-width: 100%;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure {
+  margin-top: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--orion-display);
+  font-weight: 400;
+  letter-spacing: -0.055em;
+}
+
+::selection {
+  background: var(--orion-signal);
+  color: var(--orion-black);
+}
+
+.orion-surface {
+  background: var(--orion-black);
+  color: var(--orion-white);
+  min-height: 100%;
+  overflow: hidden;
+  position: relative;
+}
+
+.orion-surface::before {
+  background:
+    linear-gradient(90deg, var(--orion-grid) 1px, transparent 1px) 0 0 / clamp(5rem, 12vw, 12rem) 100%,
+    linear-gradient(0deg, var(--orion-grid) 1px, transparent 1px) 0 0 / 100% clamp(4rem, 9vw, 7rem);
+  content: "";
+  inset: 0;
+  mask-image: radial-gradient(ellipse at center, black 0%, transparent 84%);
+  pointer-events: none;
+  position: absolute;
+}
+
+.orion-content {
+  margin-inline: auto;
+  max-width: var(--orion-content-max);
+  padding: clamp(4.75rem, 10vw, 7rem) var(--orion-gutter) clamp(3rem, 8vw, 6rem);
+  position: relative;
+  width: 100%;
+}
+
+.orion-kicker,
+.orion-meta {
+  font-family: var(--orion-mono);
+  font-size: 0.625rem;
+  letter-spacing: 0.14em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.orion-kicker {
+  align-items: center;
+  display: inline-flex;
+  gap: 0.7rem;
+}
+
+.orion-kicker::before {
+  background: currentColor;
+  content: "";
+  display: inline-block;
+  height: var(--orion-line);
+  opacity: 0.7;
+  width: 2.2rem;
+}
+
+.orion-rail {
+  border-top: var(--orion-line) solid var(--orion-rail);
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-top: 0.7rem;
+}
+
+.orion-rail__label {
+  color: var(--orion-signal-pale);
+  font-family: var(--orion-mono);
+  font-size: 0.57rem;
+  letter-spacing: 0.1em;
+  line-height: 1.5;
+  text-transform: uppercase;
+}
+
+.orion-rail__label:last-child {
+  color: var(--orion-rail-strong);
+  text-align: right;
+}
+
+.orion-rail--vertical {
+  align-items: center;
+  border-left: var(--orion-line) solid var(--orion-rail);
+  border-top: 0;
+  flex-direction: column;
+  gap: 0.7rem;
+  justify-content: flex-start;
+  min-height: 8rem;
+  padding: 0 0 0 0.7rem;
+  writing-mode: vertical-rl;
+}
+
+.orion-rail--vertical .orion-rail__label:last-child {
+  text-align: left;
+}
+
+.orion-panel {
+  background: rgba(11, 18, 36, 0.72);
+  border: var(--orion-line) solid var(--orion-rail-strong);
+  box-shadow: var(--orion-shadow);
+  color: var(--orion-white);
+  position: relative;
+}
+
+.orion-panel::before {
+  border: var(--orion-line) solid rgba(200, 227, 255, 0.3);
+  content: "";
+  inset: 0.7rem;
+  pointer-events: none;
+  position: absolute;
+}
+
+.orion-panel > * {
+  position: relative;
+  z-index: 1;
+}
+
+.orion-signal-mark {
+  color: var(--orion-signal-pale);
+  flex: 0 0 auto;
+  height: auto;
+  overflow: visible;
+  width: auto;
+}
+
+.orion-signal-mark__outer {
+  fill: currentColor;
+}
+
+.orion-signal-mark__cutout {
+  fill: var(--orion-black);
+}
+
+.orion-signal-mark__seam {
+  fill: none;
+  stroke: var(--orion-signal);
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+
+.orion-signal-mark--light .orion-signal-mark__cutout {
+  fill: var(--orion-paper);
+}
+
+.orion-signal-mark--light .orion-signal-mark__seam {
+  stroke: var(--orion-paper-ink);
+}
+
+.orion-orbit-art {
+  color: var(--orion-signal-pale);
+  height: auto;
+  isolation: isolate;
+  overflow: visible;
+  width: min(100%, 34rem);
+}
+
+.orion-orbit-art__halo {
+  fill: none;
+  opacity: 0.7;
+  stroke: rgba(77, 157, 255, 0.62);
+  stroke-width: 8;
+}
+
+.orion-orbit-art__orbit {
+  fill: none;
+  stroke: rgba(200, 227, 255, 0.3);
+  stroke-dasharray: 2 10;
+  stroke-linecap: round;
+  stroke-width: 1.2;
+}
+
+.orion-orbit-art__orbit--inner {
+  stroke: rgba(77, 157, 255, 0.55);
+}
+
+.orion-orbit-art__page {
+  filter: drop-shadow(0 1rem 1.5rem rgba(77, 157, 255, 0.14));
+  stroke: var(--orion-white);
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+
+.orion-orbit-art__page--left {
+  fill: var(--orion-signal-pale);
+}
+
+.orion-orbit-art__page--right {
+  fill: var(--orion-sage);
+}
+
+.orion-orbit-art__cover {
+  fill: none;
+  stroke: var(--orion-signal);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 6;
+}
+
+.orion-orbit-art__crease {
+  fill: none;
+  stroke: rgba(11, 23, 48, 0.5);
+  stroke-width: 3;
+}
+
+.orion-orbit-art__line {
+  fill: none;
+  stroke: var(--orion-signal);
+  stroke-linecap: round;
+  stroke-dasharray: 90 20;
+  stroke-width: 3;
+}
+
+.orion-orbit-art__sparkle {
+  fill: none;
+  stroke: var(--orion-white);
+  stroke-linecap: round;
+  stroke-width: 3;
+}
+
+.orion-orbit-art__sparkle-dot,
+.orion-orbit-art__node {
+  fill: var(--orion-signal-pale);
+}
+
+.orion-orbit-art__label {
+  fill: var(--orion-signal-pale);
+  font-family: var(--orion-mono);
+  font-size: 8px;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+}
+
+.orion-memory-constellation {
+  --constellation-line: rgba(200, 227, 255, 0.18);
+  background:
+    radial-gradient(circle at 50% 50%, rgba(77, 157, 255, 0.15), transparent 42%),
+    rgba(5, 8, 22, 0.72);
+  border: var(--orion-line) solid var(--orion-rail-strong);
+  box-shadow: var(--orion-shadow), 0 0 4rem rgba(77, 157, 255, 0.16);
+  color: var(--orion-white);
+  container-type: inline-size;
+  min-height: 21rem;
+  overflow: hidden;
+  padding: clamp(1rem, 3vw, 1.35rem);
+  position: relative;
+}
+
+.orion-memory-constellation::before {
+  background: linear-gradient(90deg, transparent, rgba(200, 227, 255, 0.1), transparent);
+  content: "";
+  height: var(--orion-line);
+  left: -20%;
+  position: absolute;
+  right: -20%;
+  top: 48%;
+  transform: rotate(-18deg);
+}
+
+.orion-memory-constellation__header,
+.orion-memory-constellation__footer {
+  color: var(--orion-signal-pale);
+  display: flex;
+  flex-wrap: wrap;
+  font-family: var(--orion-mono);
+  font-size: 0.53rem;
+  gap: 1rem;
+  justify-content: space-between;
+  letter-spacing: 0.11em;
+  line-height: 1.4;
+  position: relative;
+  text-transform: uppercase;
+  z-index: 2;
+}
+
+.orion-memory-constellation__header span,
+.orion-memory-constellation__footer span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.orion-memory-constellation__header span:last-child {
+  color: var(--orion-white);
+  text-align: right;
+}
+
+.orion-memory-constellation__stage {
+  height: clamp(15rem, 33vw, 23rem);
+  margin: 0.35rem 0 0.7rem;
+  min-height: 15rem;
+  position: relative;
+}
+
+.orion-memory-constellation__stage::before,
+.orion-memory-constellation__stage::after {
+  background: var(--constellation-line);
+  content: "";
+  left: 50%;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.orion-memory-constellation__stage::before {
+  height: 100%;
+  width: var(--orion-line);
+}
+
+.orion-memory-constellation__stage::after {
+  height: var(--orion-line);
+  width: 100%;
+}
+
+.orion-memory-constellation__orbit {
+  border: var(--orion-line) dashed rgba(200, 227, 255, 0.55);
+  border-radius: 50%;
+  left: 50%;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%) rotate(-18deg);
+}
+
+.orion-memory-constellation__orbit--one {
+  height: min(68%, 15rem);
+  width: min(92%, 25rem);
+}
+
+.orion-memory-constellation__orbit--two {
+  border-color: rgba(77, 157, 255, 0.55);
+  height: min(46%, 10rem);
+  width: min(68%, 17rem);
+}
+
+.orion-memory-constellation__core,
+.orion-memory-constellation__node {
+  align-items: center;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  text-align: center;
+}
+
+.orion-memory-constellation__core {
+  background: radial-gradient(circle, #6db8ff 0%, #2c74c9 58%, #183f7c 100%);
+  border: var(--orion-line) solid var(--orion-signal-pale);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1rem rgba(77, 157, 255, 0.08), 0 0 3rem rgba(77, 157, 255, 0.55);
+  height: clamp(5.5rem, 20cqw, 7rem);
+  left: 50%;
+  min-height: 5.5rem;
+  min-width: 5.5rem;
+  position: absolute;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: clamp(5.5rem, 20cqw, 7rem);
+  z-index: 2;
+}
+
+.orion-memory-constellation__core span {
+  font-size: 1.5rem;
+  font-weight: 700;
+  letter-spacing: -0.1em;
+}
+
+.orion-memory-constellation__core strong,
+.orion-memory-constellation__node strong {
+  font-family: var(--orion-mono);
+  font-size: 0.48rem;
+  font-weight: 400;
+  letter-spacing: 0.09em;
+  line-height: 1.35;
+  text-transform: uppercase;
+}
+
+.orion-memory-constellation__node {
+  background: rgba(5, 8, 22, 0.84);
+  border: var(--orion-line) solid rgba(200, 227, 255, 0.72);
+  border-radius: 50%;
+  height: clamp(3.9rem, 13cqw, 4.5rem);
+  position: absolute;
+  width: clamp(3.9rem, 13cqw, 4.5rem);
+  z-index: 2;
+}
+
+.orion-memory-constellation__node span {
+  color: var(--orion-signal-pale);
+  font-family: var(--orion-mono);
+  font-size: 0.46rem;
+  letter-spacing: 0.11em;
+  margin-bottom: 0.2rem;
+}
+
+.orion-memory-constellation__node--gap {
+  left: var(--node-x, 8%);
+  top: var(--node-y, 14%);
+}
+
+.orion-memory-constellation__node--repair {
+  right: var(--node-x, 7%);
+  top: var(--node-y, 10%);
+}
+
+.orion-memory-constellation__node--return {
+  bottom: var(--node-y, 5%);
+  left: var(--node-x, 45%);
+}
+
+.orion-memory-constellation__footer {
+  border-top: var(--orion-line) solid rgba(200, 227, 255, 0.28);
+  color: rgba(200, 227, 255, 0.72);
+  padding-top: 0.7rem;
+}
+
+@media (max-width: 42rem) {
+  .orion-content {
+    padding-top: 4rem;
+  }
+
+  .orion-rail__label:last-child {
+    max-width: 13rem;
+  }
+
+  .orion-memory-constellation {
+    min-height: 19rem;
+  }
+
+  .orion-memory-constellation__stage {
+    height: 16rem;
+  }
+
+  .orion-memory-constellation__footer span:last-child {
+    max-width: 10rem;
+    text-align: right;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
+}

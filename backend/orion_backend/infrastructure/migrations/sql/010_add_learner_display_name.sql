@@ -1,0 +1,2 @@
+ALTER TABLE {{SCHEMA}}.learner
+    ADD COLUMN IF NOT EXISTS display_name STRING NULL;

@@ -1,0 +1,6 @@
+.aws-sam/
+.aws-build/
+samconfig.toml
+*.secret.json
+provider-secret.json
+.stack-outputs/

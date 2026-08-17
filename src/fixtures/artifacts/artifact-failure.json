@@ -1,0 +1,6 @@
+{
+  "artifactId": "artifact-passport-v2-failed",
+  "status": "failed",
+  "failureMessage": "S3 simulator returned an unavailable object store. Learning memory remains intact.",
+  "storage": "local-mock-fixture"
+}

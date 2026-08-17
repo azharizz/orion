@@ -1,0 +1,30 @@
+[
+  {
+    "id": "PEER-PROFILE-ASSOCIATION-001",
+    "label": "The pattern spotter",
+    "description": "Notices relationships quickly but tends to overstate what observational data can establish.",
+    "conceptMastery": {
+      "CONCEPT-CORRELATION-001": "developing",
+      "CONCEPT-CONFOUNDING-001": "emerging",
+      "CONCEPT-EXPERIMENT-001": "not_started",
+      "CONCEPT-COUNTERFACTUAL-001": "not_started"
+    },
+    "representativeClaim": "The variables rise together, so one probably causes the other.",
+    "representativeReasoning": "The relationship is large and appears in many observations.",
+    "privacy": "synthetic"
+  },
+  {
+    "id": "PEER-PROFILE-DESIGN-001",
+    "label": "The careful designer",
+    "description": "Looks for assignment and comparison before making a causal claim.",
+    "conceptMastery": {
+      "CONCEPT-CORRELATION-001": "secure",
+      "CONCEPT-CONFOUNDING-001": "secure",
+      "CONCEPT-EXPERIMENT-001": "developing",
+      "CONCEPT-COUNTERFACTUAL-001": "developing"
+    },
+    "representativeClaim": "Random assignment makes the treatment groups comparable in expectation.",
+    "representativeReasoning": "The outcome difference estimates an intervention effect, subject to noncompliance and scope limits.",
+    "privacy": "synthetic"
+  }
+]
