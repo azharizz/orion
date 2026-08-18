@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/orion-readme-banner.svg" alt="Orion memory constellation" width="100%">
+  <img src="https://raw.githubusercontent.com/azharizz/orion/main/docs/assets/orion-readme-banner.svg" alt="Orion memory constellation" width="100%">
 </p>
 
 # Orion
@@ -44,12 +44,12 @@ inspect the constellation and quests, then return to the learner Passport.
 
 | 1. Landing page | 2. Constellation and quest |
 | --- | --- |
-| ![Orion landing page](../public/assets/diagrams/orion-landing-page.gif) | ![Orion constellation and quest](../public/assets/diagrams/orion-constellation-and-quest.gif) |
+| ![Orion landing page](https://raw.githubusercontent.com/azharizz/orion/main/public/assets/diagrams/orion-landing-page.gif) | ![Orion constellation and quest](https://raw.githubusercontent.com/azharizz/orion/main/public/assets/diagrams/orion-constellation-and-quest.gif) |
 | Start with a learning goal and enter the memory field. | Explore the goal map and preview a quest before starting it. |
 
 | 3. Passport | 4. Orion evaluation result |
 | --- | --- |
-| ![Orion Passport](../public/assets/diagrams/orion-passport.gif) | ![Orion evaluation result](../public/assets/diagrams/orion-evaluation.gif) |
+| ![Orion Passport](https://raw.githubusercontent.com/azharizz/orion/main/public/assets/diagrams/orion-passport.gif) | ![Orion evaluation result](https://raw.githubusercontent.com/azharizz/orion/main/public/assets/diagrams/orion-evaluation.gif) |
 | Review the durable learning record and continue learning. | Review evidence, confidence, and bounded hypotheses before choosing what to remember. |
 
 ## The learning loop
@@ -86,11 +86,11 @@ learner decision, and retrieval trace separate.
 ## Architecture
 
 <p align="center">
-  <img src="../public/assets/diagrams/orion-production-architecture.gif" alt="Animated Orion production architecture" width="100%">
+  <img src="https://raw.githubusercontent.com/azharizz/orion/main/public/assets/diagrams/orion-production-architecture.gif" alt="Animated Orion production architecture" width="100%">
 </p>
 
 <p align="center">
-  <img src="../public/assets/diagrams/orion-cockroachdb-memory-proof.gif" alt="Animated Orion CockroachDB memory proof" width="100%">
+  <img src="https://raw.githubusercontent.com/azharizz/orion/main/public/assets/diagrams/orion-cockroachdb-memory-proof.gif" alt="Animated Orion CockroachDB memory proof" width="100%">
 </p>
 
 CockroachDB Cloud is the structured memory source of truth. DVI provides
